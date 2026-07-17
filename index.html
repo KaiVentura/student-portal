@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal | Modern UI</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- CryptoJS for MD5 Hashing -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f4f7f6;
+            font-family: 'Inter', sans-serif;
+            color: #334155;
+        }
+        .hidden { display: none !important; }
+
+        /* Custom Navbar */
+        .navbar-custom { background-color: #1e293b; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .navbar-brand { font-weight: 600; letter-spacing: 0.5px; }
+        .nav-link { font-weight: 500; transition: color 0.2s; }
+        .nav-link.active { color: #69e4a7 !important; }
+
+        /* Elevated Cards */
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #edf2f7;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 1.25rem 1.5rem;
+        }
+
+        /* Form & Button Styling */
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 0.6rem 1rem;
+            border-color: #cbd5e1;
+        }
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+            border-color: #86b7fe;
+        }
+        .btn { border-radius: 8px; font-weight: 500; padding: 0.5rem 1.25rem; }
+
+        /* Table Styling */
+        .table-custom th {
+            background-color: #f8fafc !important;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .table-custom th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+        .table-custom th.sortable:hover { color: #0d6efd; }
+        .table-custom td { vertical-align: middle; padding: 1rem; color: #475569; }
+        .table-hover tbody tr:hover { background-color: #f1f5f9; }
+
+        /* Dashboard Stats */
+        .stat-card {
+            background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+            color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(13, 110, 253, 0.2);
+        }
+
+        /* Status badges */
+        .badge-status-enrolled { background-color: #dcfce7; color: #15803d; }
+        .badge-status-graduated { background-color: #dbeafe; color: #1d4ed8; }
+        .badge-status-dropped { background-color: #fee2e2; color: #b91c1c; }
+        .badge-status-onleave { background-color: #fef9c3; color: #a16207; }
+
+        /* Validation UI adjustments */
+        .invalid-feedback { font-size: 0.8rem; font-weight: 500; }
+
+        /* Page Transition Animation */
+        .fade-in {
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom hidden" id="navBar">
+    <div class="container">
+        <!-- Logo -->
+        <a class="navbar-brand d-flex align-items-center" href="#">
+            <img src="l.png" alt="Logo" width="34" height="34" class="me-2 rounded bg-light p-1">
+            University Portal
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link active" id="linkHome" href="#" onclick="navigateTo('admin')">
+                        <i class="bi bi-grid-1x2-fill me-1"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="linkAdd" href="#" onclick="navigateTo('add')">
+                        <i class="bi bi-person-plus-fill me-1"></i> Add Student
+                    </a>
+                </li>
+                <!-- Profile Tab -->
+                <li class="nav-item">
+                    <a class="nav-link" id="linkProfile" href="#" onclick="navigateTo('profile')">
+                        <i class="bi bi-person-badge-fill me-1"></i> Profile
+                    </a>
+                </li>
+            </ul>
+            <span class="navbar-text me-3 text-light" id="adminWelcomeText"><i class="bi bi-person-circle me-1"></i> Welcome</span>
+            <button class="btn btn-danger btn-sm" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5">
+
+    <!-- LOGIN SECTION -->
+    <div class="row justify-content-center fade-in" id="loginSection">
+        <div class="col-md-5 col-lg-4">
+            <div class="text-center mb-4">
+                <img src="l.png" alt="University Logo" width="80" height="80" class="mb-3 rounded shadow-sm bg-white p-2">
+                <h3 class="fw-bold mt-2">Admin Login</h3>
+                <p class="text-muted">Sign in to manage student records</p>
+            </div>
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <div id="loginErrorBanner" class="alert alert-danger hidden rounded-3 small" role="alert"></div>
+                    <form id="loginForm" novalidate>
+                        <div class="mb-3 position-relative">
+                            <label class="form-label text-muted small fw-semibold">USERNAME</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+                                <input type="text" class="form-control border-start-0 ps-0" id="username" placeholder="Username" required minlength="3">
+                                <div class="invalid-feedback">Username must be at least 3 characters.</div>
+                            </div>
+                        </div>
+                        <div class="mb-4 position-relative">
+                            <label class="form-label text-muted small fw-semibold">PASSWORD</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                                <input type="password" class="form-control border-start-0 ps-0" id="password" placeholder="Password" required minlength="5">
+                                <div class="invalid-feedback">Password must be at least 5 characters.</div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2" id="loginBtn">Log In <i class="bi bi-arrow-right ms-1"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD (READ, DELETE, FILTER, SEARCH, SORT, EXPORT) -->
+    <div class="hidden" id="adminSection">
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-3 mb-3 mb-md-0">
+                <div class="stat-card">
+                    <h6 class="text-white-50 text-uppercase fw-semibold mb-1" style="font-size: 0.8rem;">Currently Enrolled</h6>
+                    <h2 class="fw-bold mb-0" id="statTotalStudents"><i class="bi bi-arrow-clockwise fa-spin"></i></h2>
+                </div>
+            </div>
+            <div class="col-md-9">
+                <div class="row g-2 justify-content-md-end">
+                    <div class="col-6 col-md-4">
+                        <label class="form-label text-muted small fw-semibold mb-1"><i class="bi bi-search me-1"></i> Search:</label>
+                        <input type="text" class="form-control shadow-sm" id="searchInput" placeholder="Search by name..." oninput="applyFilter()">
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label text-muted small fw-semibold mb-1"><i class="bi bi-funnel-fill me-1"></i> Course:</label>
+                        <select class="form-select shadow-sm" id="courseFilter" onchange="applyFilter()">
+                            <option value="All">All Courses</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3 d-flex align-items-end">
+                        <button class="btn btn-outline-secondary shadow-sm w-100" onclick="exportToCsv()">
+                            <i class="bi bi-download me-1"></i> Export CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold text-dark"><i class="bi bi-people-fill me-2 text-primary"></i>Student Directory</h5>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-hover table-custom mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4 sortable" onclick="sortBy('id')">Student ID <i class="bi bi-arrow-down-up ms-1 small"></i></th>
+                            <th class="sortable" onclick="sortBy('name')">Full Name <i class="bi bi-arrow-down-up ms-1 small"></i></th>
+                            <th class="sortable" onclick="sortBy('course')">Course <i class="bi bi-arrow-down-up ms-1 small"></i></th>
+                            <th class="sortable" onclick="sortBy('email')">Email <i class="bi bi-arrow-down-up ms-1 small"></i></th>
+                            <th class="sortable" onclick="sortBy('yearLevel')">Year Level <i class="bi bi-arrow-down-up ms-1 small"></i></th>
+                            <th class="sortable" onclick="sortBy('status')">Status <i class="bi bi-arrow-down-up ms-1 small"></i></th>
+                            <th class="text-center pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTableBody">
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <div class="spinner-border text-primary mb-2" role="status"></div>
+                                <div class="text-muted">Fetching records from Google Sheets...</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD STUDENT (CREATE) -->
+    <div class="row justify-content-center hidden" id="addSection">
+        <div class="col-md-8 col-lg-6">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold mt-2">Register New Student</h3>
+                <p class="text-muted">Add a new record to the central database</p>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <div id="addErrorBanner" class="alert alert-danger hidden rounded-3 small" role="alert"></div>
+                    <form id="addForm" novalidate>
+                        <div class="mb-3 position-relative">
+                            <label class="form-label text-muted small fw-semibold">FULL NAME</label>
+                            <input type="text" class="form-control" id="studentName" placeholder="e.g. Juan Dela Cruz" pattern="^[a-zA-Z\s\.\-]+$" minlength="2" required>
+                            <div class="invalid-feedback">
+                                Please enter a valid name (letters, spaces, hyphens, and periods only).
+                            </div>
+                        </div>
+                        <div class="mb-3 position-relative">
+                            <label class="form-label text-muted small fw-semibold">COURSE</label>
+                            <input type="text" class="form-control" id="studentCourse" placeholder="e.g. BS Information Technology" pattern="^[a-zA-Z0-9\s\-]+$" minlength="2" required>
+                            <div class="invalid-feedback">
+                                Please enter a valid course (alphanumeric characters and spaces only).
+                            </div>
+                        </div>
+                        <div class="mb-3 position-relative">
+                            <label class="form-label text-muted small fw-semibold">EMAIL</label>
+                            <input type="email" class="form-control" id="studentEmail" placeholder="e.g. juan.delacruz@school.edu" required>
+                            <div class="invalid-feedback">Please enter a valid email address.</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-4 position-relative">
+                                <label class="form-label text-muted small fw-semibold">YEAR LEVEL</label>
+                                <select class="form-select" id="studentYearLevel" required>
+                                    <option value="">Select...</option>
+                                    <option value="1st Year">1st Year</option>
+                                    <option value="2nd Year">2nd Year</option>
+                                    <option value="3rd Year">3rd Year</option>
+                                    <option value="4th Year">4th Year</option>
+                                    <option value="5th Year">5th Year</option>
+                                </select>
+                                <div class="invalid-feedback">Please select a year level.</div>
+                            </div>
+                            <div class="col-6 mb-4 position-relative">
+                                <label class="form-label text-muted small fw-semibold">STATUS</label>
+                                <select class="form-select" id="studentStatus" required>
+                                    <option value="Enrolled" selected>Enrolled</option>
+                                    <option value="On Leave">On Leave</option>
+                                    <option value="Graduated">Graduated</option>
+                                    <option value="Dropped">Dropped</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-light border w-50" onclick="navigateTo('admin')">Cancel</button>
+                            <button type="submit" class="btn btn-success w-50" id="addBtn"><i class="bi bi-check2-circle me-1"></i> Save Record</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PROFILE TAB (CHANGE PASSWORD) -->
+    <div class="row justify-content-center hidden" id="profileSection">
+        <div class="col-md-8 col-lg-6">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold mt-2">Admin Profile</h3>
+                <p class="text-muted">Manage your account settings and credentials</p>
+            </div>
+
+            <!-- User Info Card -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body p-4 d-flex align-items-center">
+                    <img src="l.png" alt="Profile" width="64" height="64" class="rounded-circle border p-1 bg-white me-3">
+                    <div>
+                        <h5 class="fw-bold mb-1" id="profileUsernameDisplay">Admin</h5>
+                        <span class="badge bg-primary px-3 py-2 rounded-pill"><i class="bi bi-shield-check me-1"></i>System Administrator</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Change Password Card -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0 fw-semibold text-dark"><i class="bi bi-shield-lock me-2 text-primary"></i>Change Password</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div id="passwordAlert" class="alert hidden rounded-3 small" role="alert"></div>
+                    <form id="passwordForm" novalidate>
+                        <div class="mb-3 position-relative">
+                            <label class="form-label text-muted small fw-semibold">CURRENT PASSWORD</label>
+                            <input type="password" class="form-control" id="currentPassword" required>
+                            <div class="invalid-feedback">Please enter your current password.</div>
+                        </div>
+                        <div class="mb-3 position-relative">
+                            <label class="form-label text-muted small fw-semibold">NEW PASSWORD</label>
+                            <input type="password" class="form-control" id="newPassword" minlength="5" required>
+                            <div class="invalid-feedback">New password must be at least 5 characters.</div>
+                        </div>
+                        <div class="mb-4 position-relative">
+                            <label class="form-label text-muted small fw-semibold">CONFIRM NEW PASSWORD</label>
+                            <input type="password" class="form-control" id="confirmPassword" minlength="5" required>
+                            <div class="invalid-feedback">Passwords must match and be at least 5 characters.</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2" id="pwdBtn"><i class="bi bi-key-fill me-1"></i> Update Password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- EDIT MODAL (UPDATE) -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 12px;">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Student Data</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="editErrorBanner" class="alert alert-danger hidden rounded-3 small" role="alert"></div>
+                <form id="editForm" novalidate>
+                    <input type="hidden" id="editStudentId">
+                    <div class="mb-3 position-relative">
+                        <label class="form-label text-muted small fw-semibold">STUDENT NAME</label>
+                        <input type="text" class="form-control" id="editStudentName" pattern="^[a-zA-Z\s\.\-]+$" minlength="2" required>
+                        <div class="invalid-feedback">Letters, spaces, hyphens, and periods only.</div>
+                    </div>
+                    <div class="mb-3 position-relative">
+                        <label class="form-label text-muted small fw-semibold">COURSE</label>
+                        <input type="text" class="form-control" id="editStudentCourse" pattern="^[a-zA-Z0-9\s\-]+$" minlength="2" required>
+                        <div class="invalid-feedback">Alphanumeric characters only.</div>
+                    </div>
+                    <div class="mb-3 position-relative">
+                        <label class="form-label text-muted small fw-semibold">EMAIL</label>
+                        <input type="email" class="form-control" id="editStudentEmail" required>
+                        <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-4 position-relative">
+                            <label class="form-label text-muted small fw-semibold">YEAR LEVEL</label>
+                            <select class="form-select" id="editStudentYearLevel" required>
+                                <option value="">Select...</option>
+                                <option value="1st Year">1st Year</option>
+                                <option value="2nd Year">2nd Year</option>
+                                <option value="3rd Year">3rd Year</option>
+                                <option value="4th Year">4th Year</option>
+                                <option value="5th Year">5th Year</option>
+                            </select>
+                            <div class="invalid-feedback">Please select a year level.</div>
+                        </div>
+                        <div class="col-6 mb-4 position-relative">
+                            <label class="form-label text-muted small fw-semibold">STATUS</label>
+                            <select class="form-select" id="editStudentStatus" required>
+                                <option value="Enrolled">Enrolled</option>
+                                <option value="On Leave">On Leave</option>
+                                <option value="Graduated">Graduated</option>
+                                <option value="Dropped">Dropped</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2" id="editBtn">Update Record</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbw9vTwBPgcK_iCwkP3MvPWNeRHMixOAGSnrMF_1LpjJvTr5d3Ksl3ojLm_BBROHX8C4tQ/exec";
+    const SESSION_KEY = 'portal_username';
+
+    const views = ['loginSection', 'adminSection', 'addSection', 'profileSection'];
+    let allStudents = [];
+    let editModalInstance = null;
+    let currentUser = null;
+    let currentSortField = 'id';
+    let currentSortAsc = true;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        editModalInstance = new bootstrap.Modal(document.getElementById('editModal'));
+
+        const savedUser = localStorage.getItem(SESSION_KEY);
+        if (savedUser) {
+            showApp(savedUser);
+        }
+    });
+
+    function navigateTo(viewName) {
+        views.forEach(v => {
+            const el = document.getElementById(v);
+            el.classList.add('hidden');
+            el.classList.remove('fade-in');
+        });
+
+        document.getElementById('linkHome').classList.remove('active');
+        document.getElementById('linkAdd').classList.remove('active');
+        document.getElementById('linkProfile').classList.remove('active');
+
+        const activeView = document.getElementById(viewName + 'Section');
+        activeView.classList.remove('hidden');
+
+        void activeView.offsetWidth;
+        activeView.classList.add('fade-in');
+
+        if (viewName === 'admin') {
+            document.getElementById('linkHome').classList.add('active');
+            fetchStudents();
+        } else if (viewName === 'add') {
+            document.getElementById('linkAdd').classList.add('active');
+        } else if (viewName === 'profile') {
+            document.getElementById('linkProfile').classList.add('active');
+        }
+    }
+
+    function showApp(username) {
+        currentUser = username;
+        localStorage.setItem(SESSION_KEY, username);
+        document.getElementById('adminWelcomeText').innerHTML = `<i class="bi bi-person-circle me-1"></i> ${username}`;
+        document.getElementById('profileUsernameDisplay').innerText = username;
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('navBar').classList.remove('hidden');
+        navigateTo('admin');
+    }
+
+    function logout() {
+        currentUser = null;
+        localStorage.removeItem(SESSION_KEY);
+        document.getElementById('navBar').classList.add('hidden');
+        document.getElementById('adminSection').classList.add('hidden');
+        document.getElementById('addSection').classList.add('hidden');
+        document.getElementById('profileSection').classList.add('hidden');
+
+        const login = document.getElementById('loginSection');
+        login.classList.remove('hidden');
+        void login.offsetWidth;
+        login.classList.add('fade-in');
+
+        const form = document.getElementById('loginForm');
+        form.reset();
+        form.classList.remove('was-validated');
+    }
+
+    // --- LOGIN ---
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (!this.checkValidity()) {
+            e.stopPropagation();
+            this.classList.add('was-validated');
+            return;
+        }
+
+        const user = document.getElementById('username').value.trim();
+        const pass = document.getElementById('password').value.trim();
+
+        const btn = document.getElementById('loginBtn');
+        const errBanner = document.getElementById('loginErrorBanner');
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+        errBanner.classList.add('hidden');
+
+        const hashedPassword = CryptoJS.MD5(pass).toString();
+
+        fetch(GOOGLE_SHEET_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "login", username: user, password: hashedPassword }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" }
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = 'Log In <i class="bi bi-arrow-right ms-1"></i>';
+            if (data.success) {
+                showApp(data.user);
+                this.classList.remove('was-validated');
+            } else {
+                errBanner.innerHTML = "<i class='bi bi-exclamation-triangle-fill me-2'></i>Invalid login credentials.";
+                errBanner.classList.remove('hidden');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = 'Log In <i class="bi bi-arrow-right ms-1"></i>';
+            errBanner.innerHTML = "<i class='bi bi-x-circle-fill me-2'></i>Connection error. Ensure Apps Script URL is correct.";
+            errBanner.classList.remove('hidden');
+        });
+    });
+
+    // --- CREATE (Add Student) ---
+    document.getElementById('addForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (!this.checkValidity()) {
+            e.stopPropagation();
+            this.classList.add('was-validated');
+            return;
+        }
+
+        const name = document.getElementById('studentName').value.trim();
+        const course = document.getElementById('studentCourse').value.trim();
+        const email = document.getElementById('studentEmail').value.trim();
+        const yearLevel = document.getElementById('studentYearLevel').value;
+        const status = document.getElementById('studentStatus').value;
+        const btn = document.getElementById('addBtn');
+        const errBanner = document.getElementById('addErrorBanner');
+        alert('DEBUG — name: ' + name + ' | course: ' + course + ' | email: ' + email + ' | yearLevel: ' + yearLevel + ' | status: ' + status);
+
+        errBanner.classList.add('hidden');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+        fetch(GOOGLE_SHEET_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "addStudent", name, course, email, yearLevel, status }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" }
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Save Record';
+
+            if (!data.success) {
+                errBanner.innerHTML = `<i class='bi bi-exclamation-triangle-fill me-2'></i>${data.message || 'Could not save this record.'}`;
+                errBanner.classList.remove('hidden');
+                return;
+            }
+
+            this.reset();
+            document.getElementById('studentStatus').value = 'Enrolled';
+            this.classList.remove('was-validated');
+            navigateTo('admin');
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Save Record';
+            errBanner.innerHTML = "<i class='bi bi-x-circle-fill me-2'></i>Failed to save record.";
+            errBanner.classList.remove('hidden');
+        });
+    });
+
+    // --- CHANGE PASSWORD ---
+    document.getElementById('passwordForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const currentPwd = document.getElementById('currentPassword').value;
+        const newPwd = document.getElementById('newPassword').value;
+        const confirmPwd = document.getElementById('confirmPassword').value;
+        const alertBox = document.getElementById('passwordAlert');
+        const btn = document.getElementById('pwdBtn');
+
+        alertBox.classList.add('hidden');
+
+        if (newPwd !== confirmPwd) {
+            alertBox.className = 'alert alert-danger rounded-3 small mt-3';
+            alertBox.innerHTML = "<i class='bi bi-exclamation-triangle-fill me-2'></i>New passwords do not match.";
+            alertBox.classList.remove('hidden');
+            return;
+        }
+
+        if (!this.checkValidity()) {
+            e.stopPropagation();
+            this.classList.add('was-validated');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Updating...';
+
+        const hashedCurrent = CryptoJS.MD5(currentPwd).toString();
+        const hashedNew = CryptoJS.MD5(newPwd).toString();
+
+        fetch(GOOGLE_SHEET_URL, {
+            method: "POST",
+            body: JSON.stringify({
+                action: "changePassword",
+                username: currentUser,
+                currentPassword: hashedCurrent,
+                newPassword: hashedNew
+            }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" }
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-key-fill me-1"></i> Update Password';
+            this.classList.remove('was-validated');
+
+            if (data.success) {
+                this.reset();
+                alertBox.className = 'alert alert-success rounded-3 small mb-3';
+                alertBox.innerHTML = "<i class='bi bi-check-circle-fill me-2'></i>Password successfully updated.";
+            } else {
+                alertBox.className = 'alert alert-danger rounded-3 small mb-3';
+                alertBox.innerHTML = `<i class='bi bi-x-circle-fill me-2'></i>${data.message || 'Incorrect current password.'}`;
+            }
+            alertBox.classList.remove('hidden');
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-key-fill me-1"></i> Update Password';
+            alertBox.className = 'alert alert-danger rounded-3 small mb-3';
+            alertBox.innerHTML = "<i class='bi bi-x-circle-fill me-2'></i>Connection error. Ensure Apps Script URL is correct.";
+            alertBox.classList.remove('hidden');
+        });
+    });
+
+    // --- READ & POPULATE FILTER ---
+    function fetchStudents() {
+        const tbody = document.getElementById('studentTableBody');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center py-5">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <div class="text-muted">Fetching records...</div>
+                </td>
+            </tr>`;
+
+        fetch(GOOGLE_SHEET_URL)
+            .then(res => res.json())
+            .then(data => {
+                allStudents = data || [];
+                populateCourseFilter();
+                applyFilter();
+            })
+            .catch(err => {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center text-danger py-4">
+                            <i class="bi bi-x-octagon fs-4 d-block mb-2"></i> Error loading records.
+                        </td>
+                    </tr>`;
+            });
+    }
+
+    function populateCourseFilter() {
+        const filterSelect = document.getElementById('courseFilter');
+        const currentValue = filterSelect.value || 'All';
+        const courses = [...new Set(allStudents.map(s => s.course))].filter(Boolean);
+
+        filterSelect.innerHTML = '<option value="All">All Courses</option>';
+        courses.forEach(c => {
+            filterSelect.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        filterSelect.value = currentValue;
+    }
+
+    // --- SEARCH + FILTER ---
+    function applyFilter() {
+        const selectedCourse = document.getElementById('courseFilter').value;
+        const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+
+        let filtered = allStudents;
+
+        if (selectedCourse !== "All") {
+            filtered = filtered.filter(s => s.course === selectedCourse);
+        }
+
+        if (searchTerm) {
+            filtered = filtered.filter(s => (s.name || '').toLowerCase().includes(searchTerm));
+        }
+
+        renderTable(sortData(filtered));
+    }
+
+    // --- SORT ---
+    function sortBy(field) {
+        if (currentSortField === field) {
+            currentSortAsc = !currentSortAsc;
+        } else {
+            currentSortField = field;
+            currentSortAsc = true;
+        }
+        applyFilter();
+    }
+
+    function sortData(dataArray) {
+        const field = currentSortField;
+        const dir = currentSortAsc ? 1 : -1;
+
+        return [...dataArray].sort((a, b) => {
+            let valA = a[field];
+            let valB = b[field];
+
+            if (field === 'id') {
+                valA = parseInt(valA, 10) || 0;
+                valB = parseInt(valB, 10) || 0;
+                return (valA - valB) * dir;
+            }
+
+            valA = (valA || '').toString().toLowerCase();
+            valB = (valB || '').toString().toLowerCase();
+            if (valA < valB) return -1 * dir;
+            if (valA > valB) return 1 * dir;
+            return 0;
+        });
+    }
+
+    // --- EXPORT CSV ---
+    function exportToCsv() {
+        const selectedCourse = document.getElementById('courseFilter').value;
+        const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+
+        let dataToExport = allStudents;
+        if (selectedCourse !== "All") {
+            dataToExport = dataToExport.filter(s => s.course === selectedCourse);
+        }
+        if (searchTerm) {
+            dataToExport = dataToExport.filter(s => (s.name || '').toLowerCase().includes(searchTerm));
+        }
+        dataToExport = sortData(dataToExport);
+
+        const headers = ['Student ID', 'Full Name', 'Course', 'Email', 'Year Level', 'Status'];
+        const rows = dataToExport.map(s => [s.id, s.name, s.course, s.email, s.yearLevel, s.status]);
+
+        const csvContent = [headers, ...rows]
+            .map(row => row.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
+            .join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'student-records.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    function statusBadgeClass(status) {
+        const key = (status || '').toLowerCase().replace(' ', '');
+        if (key === 'enrolled') return 'badge-status-enrolled';
+        if (key === 'graduated') return 'badge-status-graduated';
+        if (key === 'dropped') return 'badge-status-dropped';
+        if (key === 'onleave') return 'badge-status-onleave';
+        return 'bg-light text-dark border';
+    }
+
+    function renderTable(dataArray) {
+        const tbody = document.getElementById('studentTableBody');
+
+        const enrolledCount = allStudents.filter(s => (s.status || 'Enrolled') === 'Enrolled').length;
+        animateValue("statTotalStudents", 0, enrolledCount, 500);
+
+        if (dataArray.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
+                        No student records found.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        tbody.innerHTML = '';
+        dataArray.forEach(item => {
+            const safeName = (item.name || '').replace(/</g, "&lt;");
+            const safeCourse = (item.course || '').replace(/</g, "&lt;");
+            const safeEmail = (item.email || '').replace(/</g, "&lt;");
+            const safeYearLevel = (item.yearLevel || '').replace(/</g, "&lt;");
+            const safeStatus = (item.status || 'Enrolled').replace(/</g, "&lt;");
+
+            tbody.innerHTML += `
+                <tr>
+                    <td class="ps-4 fw-medium text-secondary">#${item.id}</td>
+                    <td class="fw-semibold text-dark">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-light rounded-circle p-2 me-3 text-primary">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                            ${safeName}
+                        </div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">${safeCourse}</span></td>
+                    <td class="small">${safeEmail}</td>
+                    <td>${safeYearLevel}</td>
+                    <td><span class="badge ${statusBadgeClass(safeStatus)}">${safeStatus}</span></td>
+                    <td class="text-center pe-4">
+                        <button class="btn btn-sm btn-light border me-1 text-primary shadow-sm" title="Edit" onclick='openEditModal(${JSON.stringify(item)})'>
+                            <i class="bi bi-pencil-fill"></i>
+                        </button>
+                        <button class="btn btn-sm btn-light border text-danger shadow-sm" title="Delete" onclick="deleteStudent('${item.id}', this)">
+                            <i class="bi bi-trash3-fill"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // --- UPDATE (Edit Student) ---
+    function openEditModal(item) {
+        const form = document.getElementById('editForm');
+        form.classList.remove('was-validated');
+        document.getElementById('editErrorBanner').classList.add('hidden');
+
+        document.getElementById('editStudentId').value = item.id;
+        document.getElementById('editStudentName').value = item.name || '';
+        document.getElementById('editStudentCourse').value = item.course || '';
+        document.getElementById('editStudentEmail').value = item.email || '';
+        document.getElementById('editStudentYearLevel').value = item.yearLevel || '';
+        document.getElementById('editStudentStatus').value = item.status || 'Enrolled';
+        editModalInstance.show();
+    }
+
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (!this.checkValidity()) {
+            e.stopPropagation();
+            this.classList.add('was-validated');
+            return;
+        }
+
+        const id = document.getElementById('editStudentId').value;
+        const name = document.getElementById('editStudentName').value.trim();
+        const course = document.getElementById('editStudentCourse').value.trim();
+        const email = document.getElementById('editStudentEmail').value.trim();
+        const yearLevel = document.getElementById('editStudentYearLevel').value;
+        const status = document.getElementById('editStudentStatus').value;
+        const btn = document.getElementById('editBtn');
+        const errBanner = document.getElementById('editErrorBanner');
+
+        errBanner.classList.add('hidden');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Updating...';
+
+        fetch(GOOGLE_SHEET_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "updateStudent", id, name, course, email, yearLevel, status }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" }
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.textContent = 'Update Record';
+            this.classList.remove('was-validated');
+
+            if (!data.success) {
+                errBanner.innerHTML = `<i class='bi bi-exclamation-triangle-fill me-2'></i>${data.message || 'Could not update this record.'}`;
+                errBanner.classList.remove('hidden');
+                return;
+            }
+
+            editModalInstance.hide();
+            fetchStudents();
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.textContent = 'Update Record';
+            errBanner.innerHTML = "<i class='bi bi-x-circle-fill me-2'></i>Failed to update record.";
+            errBanner.classList.remove('hidden');
+        });
+    });
+
+    // --- DELETE ---
+    function deleteStudent(id, btnEl) {
+        if (!confirm("Remove this student record? This action cannot be undone.")) return;
+
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        fetch(GOOGLE_SHEET_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "deleteStudent", id: id }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" }
+        })
+        .then(res => res.json())
+        .then(data => {
+            fetchStudents();
+        })
+        .catch(err => {
+            alert('Failed to delete record.');
+            btnEl.disabled = false;
+            btnEl.innerHTML = '<i class="bi bi-trash3-fill"></i>';
+        });
+    }
+
+    // --- NUMBER COUNTER ANIMATION ---
+    function animateValue(id, start, end, duration) {
+        const obj = document.getElementById(id);
+        if (end === 0) { obj.innerHTML = "0"; return; }
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = Math.floor(progress * (end - start) + start);
+            if (progress < 1) {
+                window.requestAnimationFrame(step);
+            }
+        };
+        window.requestAnimationFrame(step);
+    }
+</script>
+</body>
+</html>
